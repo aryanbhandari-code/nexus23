@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Nexus Pharmacy - Enterprise Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 850px; margin: auto; color: #333; background-color: #f8fafc; }
+        h2 { color: #0f172a; border-bottom: 2px solid #cbd5e1; padding-bottom: 10px; margin-bottom: 25px; }
+        
+        /* Chat Section */
+        #chatBox { border: 1px solid #cbd5e1; height: 350px; overflow-y: auto; padding: 15px; margin-bottom: 15px; background: #ffffff; border-radius: 8px; box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05); }
+        .user-msg { margin: 10px 0; text-align: right; }
+        .user-msg span { background: #0284c7; color: white; padding: 10px 15px; border-radius: 15px 15px 0 15px; display: inline-block; }
+        .nexus-msg { margin: 10px 0; text-align: left; }
+        .nexus-msg-content { background: #f1f5f9; border: 1px solid #e2e8f0; color: #0f172a; padding: 12px 15px; border-radius: 15px 15px 15px 0; display: inline-block; max-width: 85%; }
+        
+        /* Inputs & Buttons */
+        input[type="text"] { width: 60%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 14px; }
+        button { padding: 10px 15px; cursor: pointer; margin-right: 5px; border: none; border-radius: 5px; font-weight: bold; transition: 0.2s; font-size: 14px; }
+        .btn-primary { background: #0f172a; color: white; }
+        .btn-primary:hover { background: #334155; }
+        .btn-danger { background: #fef2f2; border: 1px solid #ef4444; color: #ef4444; }
+        .btn-danger:hover { background: #fee2e2; }
+        .btn-action { background: #f0f9ff; border: 1px solid #0ea5e9; color: #0ea5e9; }
+        .btn-action:hover { background: #e0f2fe; }
+
+        /* Sections */
+        .upload-section { margin-bottom: 15px; padding: 15px; background: #ffffff; border-radius: 8px; border: 1px dashed #94a3b8; }
+        .section-box { border: 1px solid #e2e8f0; padding: 20px; margin-top: 25px; border-radius: 8px; background: #ffffff; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .section-box h3 { margin-top: 0; color: #0f172a; }
+        
+        /* Utility */
+        .loading { color: #64748b; font-style: italic; font-size: 14px; margin-top: 10px; }
+        .report-output { margin-top: 15px; font-size: 14px; background: #f8fafc; padding: 15px; border-radius: 5px; border: 1px solid #e2e8f0; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <h2>Nexus AI Pharmacy Copilot</h2>
+    
+    <div style="margin-bottom: 15px; background: #ffffff; padding: 12px; border-radius: 8px; border: 1px solid #cbd5e1; display: flex; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+        <label for="patientSelector" style="font-weight: bold; color: #0f172a; margin-right: 15px;">👤 Active Patient Profile:</label>
+        <select id="patientSelector" style="padding: 8px; border-radius: 5px; border: 1px solid #cbd5e1; background: #f8fafc; flex-grow: 1; cursor: pointer; font-size: 14px;">
+            <option value="testuser0@example.com">🔴 Patient A (testuser0@example.com) - Has Database History & NSAID Allergy</option>
+            <option value="aryanbhandari621@gmail.com">🟢 Patient B (aryanbhandari621@gmail.com) - Clean Database History / No Allergies</option>
+            <option value="unknown_guest@example.com">⚪ Patient C (unknown_guest@example.com) - New User / No Database Record</option>
+        </select>
+    </div>
+
+    <div id="chatBox">
+        <div class="nexus-msg"><div class="nexus-msg-content"><b>Nexus:</b> Hello! I am your AI pharmacist. My safety protocols are active. How can I help you today?</div></div>
+    </div>
+    
+    <div class="upload-section">
+        <label for="rxUpload"><b>📄 Upload Doctor's Prescription:</b></label>
+        <input type="file" id="rxUpload" accept="image/*,.pdf" style="font-size: 14px;">
+        <button class="btn-primary" onclick="uploadPrescription()">Scan File</button>
+        <span id="uploadStatus" style="color: #15803d; margin-left: 10px; font-weight: bold;"></span>
+    </div>
+
+    <div style="display: flex; gap: 5px;">
+        <input type="text" id="chatInput" placeholder="Type request (e.g., 'I need 1 unit of Panthenol Spray')...">
+        <button class="btn-primary" onclick="sendMessage()">Send to AI</button>
+        <button class="btn-action" id="micBtn" onclick="startVoice()">🎤 Speak</button>
+    </div>
+
+    <div class="section-box">
+        <h3>📊 Admin & Supply Chain Matrix</h3>
+        <p style="font-size: 13px; color: #64748b; margin-top: -10px;">Monitor live inventory, expiry dates, and trigger automated patient outreach.</p>
+        <button class="btn-primary" onclick="fetchAdminData()">🔄 Load Live Database Stats</button>
+        <button class="btn-danger" onclick="trigger7DayReminders()">⚠️ Blast 7-Day Reminders</button>
+        <div id="adminOutput" class="report-output"><i>Click "Load Live Database Stats" to view...</i></div>
+    </div>
+
+    <div class="section-box">
+        <h3>⚡ Dual Predictive AI Engines</h3>
+        
+        <div style="margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 20px;">
+            <button class="btn-primary" onclick="runPrediction()">📈 Run Historical Data Scan</button>
+            <span style="font-size: 13px; color: #64748b; margin-left: 10px;">Analyzes past SQLite database trends for reordering.</span>
+            <div id="predictOutput" class="report-output"><i>Waiting for Historical Scan...</i></div>
+        </div>
+
+        <div>
+            <button class="btn-action" onclick="runEnvironmentalScan()">🌍 Run Live Environmental Scan</button>
+            <span style="font-size: 13px; color: #64748b; margin-left: 10px;">Pulls live Open-Meteo & outbreak data for early warnings.</span>
+            <div id="envOutput" class="report-output"><i>Waiting for Environmental Scan...</i></div>
+        </div>
+    </div>
+
+    <script>
+        // --- CHAT LOGIC ---
+        const chatBox = document.getElementById('chatBox');
+        const chatInput = document.getElementById('chatInput');
+        let verifiedPrescriptionData = "";
+
+        async function uploadPrescription() {
+            const fileInput = document.getElementById('rxUpload');
+            if (fileInput.files.length === 0) { alert("Please select an image file first."); return; }
+            document.getElementById('uploadStatus').innerText = "⏳ Vision AI Analyzing...";
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+            try {
+                const response = await fetch('http://localhost:8000/upload', { method: 'POST', body: formData });
+                const data = await response.json();
+                verifiedPrescriptionData = data.extracted_text;
+                document.getElementById('uploadStatus').innerText = "✅ Verified";
+                chatBox.innerHTML += `<div class="nexus-msg"><div class="nexus-msg-content" style="border-left: 4px solid #16a34a;"><b>Vision System Extracted:</b><br> ${verifiedPrescriptionData}</div></div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            } catch (error) { document.getElementById('uploadStatus').innerText = "❌ Upload Failed"; }
+        }
+
+        async function sendMessage() {
+            const text = chatInput.value;
+            if (!text && !verifiedPrescriptionData) return;
+            
+            if (text) {
+                chatBox.innerHTML += `<div class="user-msg"><span>${text}</span></div>`;
+            }
+            chatInput.value = '';
+
+            let contextText = text;
+            if (verifiedPrescriptionData !== "") {
+                contextText = text + "\n\n [SYSTEM NOTE: User provided verified prescription: " + verifiedPrescriptionData + "].";
+                verifiedPrescriptionData = ""; 
+                document.getElementById('uploadStatus').innerText = "";
+                document.getElementById('rxUpload').value = "";
+            }
+
+            const typingId = "typing-" + Date.now();
+            chatBox.innerHTML += `<div id="${typingId}" class="nexus-msg"><div class="nexus-msg-content" style="color: #64748b; font-style: italic;">Agent is verifying database safety protocols...</div></div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                // Dynamically fetch the selected email from the dropdown
+                const activeEmail = document.getElementById('patientSelector').value;
+
+                const response = await fetch('http://localhost:8000/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: contextText, email: activeEmail })
+                });
+                
+                document.getElementById(typingId).remove();
+                const data = await response.json();
+                
+                chatBox.innerHTML += `<div class="nexus-msg"><div class="nexus-msg-content">${data.response}</div></div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+                
+                speakResponse("Order evaluated. Please check the screen.");
+            } catch(e) { document.getElementById(typingId).innerText = "Error connecting to AI backend."; }
+        }
+
+        function startVoice() {
+            const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = 'en-IN'; 
+            recognition.start();
+            recognition.onresult = function(event) {
+                chatInput.value = event.results[0][0].transcript;
+                sendMessage();
+            };
+        }
+
+        function speakResponse(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // --- ADMIN & INVENTORY LOGIC ---
+        async function fetchAdminData() {
+            const out = document.getElementById('adminOutput');
+            out.innerHTML = "<div class='loading'>Fetching live SQLite metrics...</div>";
+            try {
+                const response = await fetch('http://localhost:8000/api/admin');
+                const data = await response.json();
+                
+                let html = `<b style="font-size: 16px;">System KPIs:</b> Total SKUs: ${data.stats.total_medicines} | <span style="color:#ea580c">Low Stock: ${data.stats.low_stock}</span> | <span style="color:#dc2626">Out of Stock: ${data.stats.out_of_stock}</span><hr style="border-color: #e2e8f0; margin: 15px 0;">`;
+                
+                html += `<b>🚨 7-Day Refill Danger Zone:</b><ul style="margin-top:5px; padding-left: 20px;">`;
+                if(data.refills.length === 0) html += `<li style="color: #16a34a;">All clear. No patients running out this week.</li>`;
+                data.refills.forEach(r => { html += `<li style="color: #dc2626;"><b>${r.patient_name}</b> needs ${r.needs_refill_for} by ${r.refill_due_date}</li>`; });
+                html += `</ul><hr style="border-color: #e2e8f0; margin: 15px 0;">`;
+
+                // FULL SCROLLABLE INVENTORY WITH EXPIRY DATES
+                html += `<b>📦 Live Inventory (All Items):</b>
+                         <div style="max-height: 300px; overflow-y: auto; border: 1px solid #cbd5e1; padding: 15px; margin-top: 10px; border-radius: 5px; background: #ffffff; box-shadow: inset 0 2px 4px 0 rgba(0,0,0,0.02);">
+                         <ul style="margin:0; padding-left: 20px; font-size: 13px;">`;
+                
+                data.inventory.forEach(i => { 
+                    const stockColor = i.stock_quantity < 15 ? 'color: #dc2626;' : 'color: #16a34a;';
+                    const expDate = i.expiry_date ? i.expiry_date : 'No Expiry Data';
+                    html += `<li style="margin-bottom: 10px; border-bottom: 1px solid #f1f5f9; padding-bottom: 5px;">
+                                <b style="font-size: 14px; color: #0f172a;">${i.name}</b><br>
+                                <span style="${stockColor} font-weight:bold;">Stock: ${i.stock_quantity}</span> | 
+                                <span style="color: #64748b;">Rx Required: ${i.requires_prescription}</span> | 
+                                <span style="color: #8b5cf6; font-weight:bold;">Expires: ${expDate}</span>
+                             </li>`; 
+                });
+                
+                html += `</ul></div>`;
+                
+                out.innerHTML = html;
+            } catch (e) { out.innerHTML = "<span style='color:red;'>Failed to fetch admin data. Is the backend running?</span>"; }
+        }
+
+        async function trigger7DayReminders() {
+            alert("Initiating secure AI Outreach Protocol...");
+            try {
+                const response = await fetch('http://localhost:8000/api/send_weekly_reminders', { method: 'POST' });
+                const result = await response.json();
+                alert("✅ " + result.message + "\n\n(Look at your Python terminal to see the simulated emails sent!)");
+            } catch (e) { alert("Failed to connect to reminder API."); }
+        }
+
+        // --- PREDICTIVE ENGINE 1: HISTORICAL ---
+        async function runPrediction() {
+            const out = document.getElementById('predictOutput');
+            out.innerHTML = "<div class='loading'>Agent is scanning historical database... This takes 10-20 seconds.</div>";
+            try {
+                const response = await fetch('http://localhost:8000/api/predict');
+                const data = await response.json();
+                out.innerHTML = data.report.replace(/\n/g, '<br>');
+            } catch (e) { out.innerHTML = "<span style='color:red;'>Failed to run Historical agent.</span>"; }
+        }
+
+        // --- PREDICTIVE ENGINE 2: ENVIRONMENTAL ---
+        async function runEnvironmentalScan() {
+            const out = document.getElementById('envOutput');
+            out.innerHTML = "<div class='loading'>Agent is pulling live Open-Meteo APIs and News... This takes 10-20 seconds.</div>";
+            try {
+                const response = await fetch('http://localhost:8000/api/environmental_alerts');
+                const data = await response.json();
+                out.innerHTML = data.report.replace(/\n/g, '<br>');
+            } catch (e) { out.innerHTML = "<span style='color:red;'>Failed to run Environmental agent.</span>"; }
+        }
+    </script>
+</body>
+</html>
